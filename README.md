@@ -4,15 +4,13 @@ See what every key on your MoErgo Go60 does, live, while you type. Made for lear
 
 **[Download for Mac](https://github.com/armanckeser/go60-layer-viewer/releases/latest)** (macOS 13 or later)
 
-![The base layer, with the layer each key opens](assets/go60-base.png)
+![Holding Space, Backspace and Delete, and the view switching to each layer](assets/go60-demo.gif)
 
 - **Follows you live:** hold a key and the view switches to that layer. Keys light up as you press them.
 - **Shows what holding does:** `Space` is labelled Symbol, `F` is labelled Shift.
 - **Shows combos:** `1` + `Q` for F1, `Backspace` + `Space` for Caps Lock.
 - **Plain words:** Copy, Undo and Select word, not `LG(C)`.
 - **Stays on top:** drag it anywhere, resize it, hide it with `Cmd+Shift+K`.
-
-![The Symbol layer while Space is held](assets/go60-symbol.png)
 
 ## Set up
 
