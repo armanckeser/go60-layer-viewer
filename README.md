@@ -17,7 +17,7 @@ See what every key on your MoErgo Go60 does, live, while you type. Made for lear
 1. **Mac:** open the DMG and drag **Go60 Layer Viewer** to Applications. **Windows:** save the `.exe` anywhere, there is no installer.
 2. Open it. The app isn't signed, so your computer will warn you the first time. On a Mac, go to System Settings, Privacy & Security, and click **Open Anyway**. On Windows, click **More info**, then **Run anyway**.
 3. In [MoErgo's editor](https://my.moergo.com/go60/), choose Export, `.keymap`, Download. Open that file in the app. Your keyboard doesn't report combos, so they come from this file.
-4. To follow your keyboard live, [add two modules to your firmware](firmware/README.md). Without them you can still click through the layers.
+4. To follow your keyboard live, [flash the live view firmware](firmware/README.md). There is a ready-made file for TailorKey on macOS, and a guide for other layouts. Without it you can still click through the layers.
 
 ## Privacy
 
