@@ -1,0 +1,53 @@
+name: Windows
+
+on:
+  push:
+    branches: [main]
+    paths: ["windows/**", ".github/workflows/windows.yml"]
+  pull_request:
+    paths: ["windows/**", ".github/workflows/windows.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: windows
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: windows
+      - run: cargo fmt --all --check
+      - run: node --test app/ui/go60.test.js
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked
+      - run: cargo build --release --locked -p go60-layer-viewer
+      - name: Open the app with a simulated keyboard and take a screenshot
+        shell: pwsh
+        run: |
+          $app = Start-Process -PassThru target/release/go60-layer-viewer.exe -ArgumentList "--simulate", "--hud", "$PWD/examples/go60.keymap"
+          Start-Sleep -Seconds 15
+          if ($app.HasExited) { throw "The app closed by itself with code $($app.ExitCode)" }
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $image = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height
+          [System.Drawing.Graphics]::FromImage($image).CopyFromScreen($screen.Location, [System.Drawing.Point]::Empty, $screen.Size)
+          $image.Save("$PWD/screenshot.png")
+          Stop-Process $app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Go60-Layer-Viewer-Windows
+          path: windows/target/release/go60-layer-viewer.exe
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshot
+          path: windows/screenshot.png

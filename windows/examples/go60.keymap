@@ -1,0 +1,55 @@
+// A small Go60 keymap in TailorKey's style, to try the app without a keyboard:
+// go60-layer-viewer --simulate --hud examples/go60.keymap
+#define LAYER_Base 0
+#define LAYER_Cursor 1
+#define LAYER_Symbol 2
+
+/ {
+    behaviors {
+        thumb: thumb {
+            compatible = "zmk,behavior-hold-tap";
+            #binding-cells = <2>;
+            tapping-term-ms = <200>;
+            bindings = <&mo>, <&kp>;
+        };
+    };
+    combos {
+        compatible = "zmk,combos";
+        combo_F1 { key-positions = <1 13>; bindings = <&kp F1>; layers = <LAYER_Base>; };
+        combo_F2 { key-positions = <2 14>; bindings = <&kp F2>; layers = <LAYER_Base>; };
+        combo_caps { key-positions = <54 59>; bindings = <&kp CAPS>; layers = <LAYER_Base>; };
+    };
+    keymap {
+        compatible = "zmk,keymap";
+        layer_Base {
+            bindings = <
+&kp EQUAL &kp N1 &kp N2 &kp N3 &kp N4 &kp N5 &kp N6 &kp N7 &kp N8 &kp N9 &kp N0 &kp MINUS
+&kp TAB &kp Q &kp W &kp E &kp R &kp T &kp Y &kp U &kp I &kp O &kp P &kp BSLH
+&kp ESC &mt LGUI A &mt LALT S &mt LCTRL D &mt LSHFT F &kp G &kp H &mt RSHFT J &mt RCTRL K &mt LALT L &mt RGUI SEMI &kp SQT
+&kp GRAVE &kp Z &kp X &kp C &kp V &kp B &kp N &kp M &kp COMMA &kp DOT &kp FSLH &kp RET
+&kp HOME &kp LEFT &kp RIGHT &kp UP &kp DOWN &kp END
+&thumb LAYER_Cursor BSPC &kp DEL &kp LSHFT &kp RALT &kp RET &thumb LAYER_Symbol SPACE
+            >;
+        };
+        layer_Cursor {
+            bindings = <
+&none &kp F1 &kp F2 &kp F3 &kp F4 &kp F5 &kp F6 &kp F7 &kp F8 &kp F9 &kp F10 &kp F11
+&none &none &none &kp LC(Z) &none &kp LC(X) &kp LC(X) &none &kp LC(Z) &kp LC(Y) &none &none
+&none &kp LGUI &kp LALT &kp LCTRL &kp LSHFT &kp LC(C) &kp LC(C) &kp LEFT &kp UP &kp DOWN &kp RIGHT &none
+&none &kp LC(A) &none &none &kp LC(F) &kp LC(V) &kp LC(V) &kp HOME &kp PG_UP &kp PG_DN &kp END &none
+&none &none &none &none &none &none
+&none &none &none &none &none &none
+            >;
+        };
+        layer_Symbol {
+            bindings = <
+&kp GRAVE &kp COMMA &kp LS(N9) &kp LS(N0) &kp SEMI &kp DOT &none &none &none &none &none &none
+&kp LS(N1) &kp LBKT &kp LS(LBKT) &kp LS(RBKT) &kp RBKT &kp LS(FSLH) &none &kp DEL &none &kp INS &kp ESC &none
+&kp LS(N3) &kp LS(N6) &kp EQUAL &kp LS(MINUS) &kp LS(N4) &kp LS(N8) &none &kp BSPC &kp TAB &kp SPACE &kp RET &none
+&kp LS(GRAVE) &kp LS(COMMA) &kp LS(BSLH) &kp MINUS &kp LS(DOT) &kp FSLH &none &sk LSHFT &sk LCTRL &sk LALT &sk LGUI &none
+&kp SQT &kp LS(SQT) &kp LS(EQUAL) &kp BSLH &kp LS(N7) &none
+&kp LS(N5) &kp LS(SEMI) &kp LS(N2) &none &none &none
+            >;
+        };
+    };
+};
