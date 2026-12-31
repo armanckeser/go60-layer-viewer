@@ -3,8 +3,8 @@ import AppKit
 import Carbon
 import UniformTypeIdentifiers
 
-let appVersion = "1.6.1"
-let githubRepo = "Intersebbtor/ZMK-keymap-viewer"
+let appVersion = "2.0.0"
+let githubRepo = "armanckeser/go60-layer-viewer"
 
 @main
 struct ZMKKeymapViewerApp: App {
@@ -61,10 +61,10 @@ class AppState: ObservableObject {
     @Published var isUpToDate = false
     
     // HUD Settings
-    @AppStorage("isHUDModeEnabled") var isHUDModeEnabled = false
-    @AppStorage("hudOpacity") var hudOpacity: Double = 0.9
+    @AppStorage("isHUDModeEnabled") var isHUDModeEnabled = true
+    @AppStorage("hudOpacity") var hudOpacity: Double = 1
     @AppStorage("hudUseMaterial") var hudUseMaterial = true
-    @AppStorage("hudTimeout") var hudTimeout: Double = 3.0
+    @AppStorage("hudTimeout") var hudTimeout: Double = 0
     /// Typing speed in the HUD's corner, like ZMK's nice!view widget
     @AppStorage("showWPMInHUD") var showWPMInHUD = true
     
@@ -295,7 +295,7 @@ class AppState: ObservableObject {
                 styleMask: [.titled, .closable, .resizable, .miniaturizable],
                 backing: .buffered, defer: false
             )
-            window.title = "Set Up ZMK Keymap Viewer"
+            window.title = "Set Up Go60 Layer Viewer"
             window.contentView = NSHostingView(rootView: view)
             window.isReleasedWhenClosed = false
             window.center()
@@ -479,7 +479,7 @@ class AppState: ObservableObject {
         resetInactivity()
         
         // Check for accessibility permissions once at startup (informational)
-        let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
+        let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: false] as CFDictionary
         let accessEnabled = AXIsProcessTrustedWithOptions(options)
         print("[App] Accessibility status: \(accessEnabled)")
     }
@@ -553,7 +553,7 @@ class AppState: ObservableObject {
         if floatingPanel == nil {
             let panel = FloatingPanel(
                 view: view,
-                contentRect: NSRect(x: 100, y: 100, width: 700, height: 400)
+                contentRect: NSRect(x: 100, y: 100, width: 1000, height: 434)
             )
             floatingPanel = panel
             
@@ -642,7 +642,7 @@ class AppState: ObservableObject {
     func downloadUpdate() {
         guard let version = updateAvailable else { return }
         
-        let dmgName = "ZMK-Keymap-Viewer-v\(version).dmg"
+        let dmgName = "Go60-Layer-Viewer-v\(version).dmg"
         let downloadURL = URL(string: "https://github.com/\(githubRepo)/releases/download/v\(version)/\(dmgName)")!
         
         isDownloadingUpdate = true

@@ -997,14 +997,25 @@ struct KeyView: View {
             RoundedRectangle(cornerRadius: 10)
                 .strokeBorder(borderColor, lineWidth: isHovered || isPressed ? 2 : 1)
             
-            // Key label
-            Text(displayLabel)
-                .font(.system(size: fontSize, weight: .semibold, design: .rounded))
-                .foregroundColor(textColor)
-                .multilineTextAlignment(.center)
-                .lineLimit(2)
-                .minimumScaleFactor(0.5)
-                .padding(4)
+            // What a tap types, and below it what a hold does
+            VStack(spacing: 1) {
+                if !displayLabel.isEmpty {
+                    Text(displayLabel)
+                        .font(.system(size: fontSize, weight: .semibold, design: .rounded))
+                        .foregroundColor(textColor)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.5)
+                }
+                if let hold = binding.hold {
+                    Text(hold)
+                        .font(.system(size: 9, weight: .bold, design: .rounded))
+                        .foregroundColor(binding.targetLayer.map(LayerColor.color) ?? .secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                }
+            }
+            .padding(3)
         }
         .scaleEffect(isPressed ? 0.94 : 1)
         .animation(.easeOut(duration: 0.08), value: isPressed)
@@ -1051,7 +1062,9 @@ struct KeyView: View {
     
     private var keyBackgroundColor: Color {
         // Use displayText (not the name) for color logic so colors stay consistent
-        if binding.displayText == "▽" {
+        if let layer = binding.targetLayer {
+            return LayerColor.color(layer).opacity(0.22)
+        } else if binding.displayText == "▽" {
             return Color.gray.opacity(0.1)
         } else if binding.displayText == "✕" {
             return Color.red.opacity(0.1)
@@ -1087,6 +1100,12 @@ struct KeyView: View {
         }
         return 12
     }
+}
+
+/// One color per layer, shared by its tab and by the keys that lead to it
+enum LayerColor {
+    private static let palette: [Color] = [.blue, .green, .orange, .purple, .pink, .teal, .indigo, .brown, .mint, .red]
+    static func color(_ layer: Int) -> Color { palette[layer % palette.count] }
 }
 
 // MARK: - Tooltip View

@@ -12,12 +12,16 @@ enum StudioKeymapConverter {
         let keyCount = firstLayer.bindings.count
         let rows = rowLengths(of: snapshot.layout, keyCount: keyCount)
 
+        let layerNames = snapshot.layers.enumerated().map { index, layer in
+            !layer.name.isEmpty ? layer.name : fallbackLayerNames[safe: index] ?? "Layer \(index)"
+        }
+
         let layers = snapshot.layers.enumerated().map { index, layer -> KeymapLayer in
             let codes = layer.bindings.map { bindingCode($0, behavior: snapshot.behaviors[UInt32(bitPattern: $0.behaviorID)]) }
             let source = sourceLines(codes: codes, rows: rows)
             return KeymapLayer(
-                name: !layer.name.isEmpty ? layer.name : fallbackLayerNames[safe: index] ?? "Layer \(index)",
-                bindings: KeymapParser.parseBindings(from: source),
+                name: layerNames[index],
+                bindings: addingHolds(to: KeymapParser.parseBindings(from: source), from: layer.bindings, behaviors: snapshot.behaviors, layerNames: layerNames, layer: index),
                 rowCount: rows.count,
                 columnCount: rows.max() ?? 0
             )
@@ -42,6 +46,55 @@ enum StudioKeymapConverter {
         }
         return lines.joined(separator: "\n")
     }
+
+    // MARK: - Holds
+
+    /// Adds what holding each key does, from the behavior's parameter kinds
+    private static func addingHolds(
+        to parsed: [KeyBinding],
+        from bindings: [StudioBinding],
+        behaviors: [UInt32: StudioBehavior],
+        layerNames: [String],
+        layer: Int
+    ) -> [KeyBinding] {
+        guard parsed.count == bindings.count else { return parsed }
+        return zip(parsed, bindings).map { key, binding in
+            var result = key
+            result.param1 = binding.param1
+            guard let behavior = behaviors[UInt32(bitPattern: binding.behaviorID)] else { return result }
+
+            if behavior.param1 == .layer, layerNames.indices.contains(Int(binding.param1)) {
+                let target = Int(binding.param1)
+                result.targetLayer = target
+                // To and Toggle switch on a press, and stay
+                let stays = ["To Layer", "Toggle Layer"].contains(behavior.displayName)
+                result.hold = layerNames[safe: target].map { target == layer ? "exit" : stays ? "→ \($0)" : $0 }
+            } else if let target = tapDanceLayer(behavior.displayName, layerNames: layerNames) {
+                result.targetLayer = target
+                result.hold = layerNames[target]
+            } else if behavior.param1 == .hidUsage, behavior.param2 == .hidUsage {
+                result.hold = modifierSymbols[HIDUsage.name(binding.param1)]
+            }
+            guard result.hold != nil else { return result }
+
+            // The key's own label is what a tap types; none when it only switches layers
+            let tap = behavior.param2 == .hidUsage ? HIDUsage.name(binding.param2) : nil
+            result.tap = tap.flatMap { KeymapParser.parseBindings(from: "&kp \($0)").first?.displayText } ?? ""
+            return result
+        }
+    }
+
+    /// MoErgo's layer tap-dances have no parameters, only a name: td_LAYER_Keypad
+    static func tapDanceLayer(_ name: String, layerNames: [String]) -> Int? {
+        let prefix = "td_LAYER_"
+        guard name.hasPrefix(prefix) else { return nil }
+        return layerNames.firstIndex(of: String(name.dropFirst(prefix.count)))
+    }
+
+    static let modifierSymbols: [String: String] = [
+        "LCTRL": "⌃", "RCTRL": "⌃", "LALT": "⌥", "RALT": "⌥",
+        "LSHFT": "⇧", "RSHFT": "⇧", "LGUI": "⌘", "RGUI": "⌘",
+    ]
 
     // MARK: - Layout
 
@@ -100,7 +153,8 @@ enum StudioKeymapConverter {
         default:
             // Custom behaviors (hold-taps, macros) keep their own name and get
             // their parameters formatted by the kinds in their metadata
-            let name = behavior.displayName.replacingOccurrences(of: " ", with: "_")
+            // Some labels start with "&" (&SYMB_DOTDOT), which would read as a second binding
+            let name = behavior.displayName.drop { $0 == "&" }.replacingOccurrences(of: " ", with: "_")
             let params = [(behavior.param1, p1), (behavior.param2, p2)].compactMap { kind, value -> String? in
                 switch kind {
                 case .none: return nil

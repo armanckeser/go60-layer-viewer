@@ -17,6 +17,7 @@ DerivedData/
 
 # App Bundle (use DMG for distribution)
 ZMK Keymap Viewer.app/
+Go60 Layer Viewer.app/
 
 # DMG (uploaded as release asset, not in git)
 *.dmg

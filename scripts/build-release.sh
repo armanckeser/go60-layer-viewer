@@ -9,17 +9,18 @@ VERSION=$(sed -n 's/^let appVersion = "\(.*\)"/\1/p' ZMKKeymapViewer.swift)
 echo "🏷  Version ${VERSION}"
 
 echo "🔨 Building release..."
-swift build -c release
+# Apple silicon and Intel
+swift build -c release --arch arm64 --arch x86_64
 
 echo "📦 Creating app bundle..."
-APP_NAME="ZMK Keymap Viewer"
+APP_NAME="Go60 Layer Viewer"
 APP_BUNDLE="${PROJECT_DIR}/${APP_NAME}.app"
 rm -rf "$APP_BUNDLE"
 
 mkdir -p "${APP_BUNDLE}/Contents/MacOS"
 mkdir -p "${APP_BUNDLE}/Contents/Resources"
 
-cp .build/release/ZMKKeymapViewer "${APP_BUNDLE}/Contents/MacOS/"
+cp .build/apple/Products/Release/ZMKKeymapViewer "${APP_BUNDLE}/Contents/MacOS/"
 # Regenerate with: swift scripts/make-app-icon.swift
 cp assets/AppIcon.icns "${APP_BUNDLE}/Contents/Resources/"
 
@@ -30,11 +31,11 @@ cat > "${APP_BUNDLE}/Contents/Info.plist" << PLIST
 <plist version="1.0">
 <dict>
     <key>CFBundleName</key>
-    <string>ZMK Keymap Viewer</string>
+    <string>Go60 Layer Viewer</string>
     <key>CFBundleDisplayName</key>
-    <string>ZMK Keymap Viewer</string>
+    <string>Go60 Layer Viewer</string>
     <key>CFBundleIdentifier</key>
-    <string>com.sebietter.zmk-keymap-viewer</string>
+    <string>com.armanckeser.go60-layer-viewer</string>
     <key>CFBundleVersion</key>
     <string>${VERSION}</string>
     <key>CFBundleShortVersionString</key>
@@ -60,8 +61,8 @@ echo "🔏 Code signing..."
 codesign --force --deep --sign - "$APP_BUNDLE"
 
 echo "💿 Creating DMG..."
-DMG_NAME="ZMK-Keymap-Viewer"
-# The in-app updater downloads ZMK-Keymap-Viewer-v<version>.dmg from the release
+DMG_NAME="Go60-Layer-Viewer"
+# The in-app updater downloads Go60-Layer-Viewer-v<version>.dmg from the release
 DMG_PATH="${PROJECT_DIR}/${DMG_NAME}-v${VERSION}.dmg"
 rm -f "$DMG_PATH"
 

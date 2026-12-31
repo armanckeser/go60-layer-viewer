@@ -112,10 +112,11 @@ class KeymapViewModel: ObservableObject {
         var shown = fileKeymap
         var keyboardName: String?
         if let snapshot = keyboardSnapshot,
-           let fromKeyboard = StudioKeymapConverter.keymap(
+           var fromKeyboard = StudioKeymapConverter.keymap(
                from: snapshot,
                fallbackLayerNames: fileKeymap?.layers.map(\.name) ?? []
            ) {
+            fromKeyboard.combos = fileKeymap?.combos ?? []
             shown = fromKeyboard
             keyboardName = snapshot.deviceName
         }
@@ -155,7 +156,7 @@ class KeymapViewModel: ObservableObject {
             name: layer.name,
             bindings: layer.bindings.map { binding in
                 guard let name = keyNames[binding.displayText] else { return binding }
-                return KeyBinding(displayText: binding.displayText, rawCode: binding.rawCode, name: name, row: binding.row, column: binding.column)
+                return KeyBinding(displayText: binding.displayText, rawCode: binding.rawCode, name: name, row: binding.row, column: binding.column, tap: binding.tap, hold: binding.hold, targetLayer: binding.targetLayer, param1: binding.param1)
             },
             rowCount: layer.rowCount,
             columnCount: layer.columnCount

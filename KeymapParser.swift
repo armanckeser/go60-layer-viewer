@@ -8,10 +8,18 @@ struct KeyBinding: Identifiable, Equatable {
     let name: String?         // Name given with a right-click (Screenshot for ⇧⌘4)
     let row: Int
     let column: Int
+    /// What tapping a key with a hold action types; empty when it types nothing
+    var tap: String? = nil
+    /// What holding the key does: a layer name or a modifier (Symbol, ⌘)
+    var hold: String? = nil
+    /// The layer that holding (or pressing) the key leads to
+    var targetLayer: Int? = nil
+    /// The first parameter as the keyboard sent it, for behaviors that don't describe theirs
+    var param1: UInt32? = nil
     
     /// Returns the name if present, otherwise displayText
     var effectiveDisplayText: String {
-        name ?? displayText
+        name ?? tap ?? displayText
     }
     
     static func == (lhs: KeyBinding, rhs: KeyBinding) -> Bool {
@@ -137,6 +145,7 @@ struct Keymap {
     var layout: KeyboardLayout
     var behaviors: [String: String]  // behavior name -> description
     var macros: [String: String]     // macro name -> description
+    var combos: [KeyCombo] = []
     
     /// Default layout for empty/uninitialized state
     private static let defaultLayout = KeyboardLayout(
@@ -204,6 +213,9 @@ class KeymapParser {
             return nil
         }
         
+        let holds = FileHolds(source: cleanedData, layerNames: layers.map(\.name))
+        layers = layers.enumerated().map { holds.adding(to: $1, at: $0) }
+
         // Detect if keyboard is split:
         // 1. Use known keyboard info if available (most reliable)
         // 2. Fall back to spacing pattern analysis
@@ -225,7 +237,9 @@ class KeymapParser {
         )
         print("[KeymapParser] Detected: \(layout.name) with \(layers.count) layers, \(firstLayer.bindings.count) keys, rows: \(keysPerRow), split: \(isSplit)")
         
-        return Keymap(layers: layers, layout: layout, behaviors: behaviors, macros: macros)
+        var keymap = Keymap(layers: layers, layout: layout, behaviors: behaviors, macros: macros)
+        keymap.combos = KeyCombo.parse(from: cleanedData)
+        return keymap
     }
     
     /// Remove C-style comments (// and /* */) from the data
@@ -388,7 +402,7 @@ class KeymapParser {
             let bindingsRaw = nsContent.substring(with: match.range(at: 3))
             
             // Try to find label in pre-bindings content
-            var layerName = layerId
+            var layerName = FileHolds.layerName(layerId)
             let labelPattern = "(?:label|display-name)\\s*=\\s*\"([^\"]*)\""
             if let labelRegex = try? NSRegularExpression(pattern: labelPattern, options: []),
                let labelMatch = labelRegex.firstMatch(in: preBindingsContent, options: [], range: NSRange(location: 0, length: preBindingsContent.count)) {

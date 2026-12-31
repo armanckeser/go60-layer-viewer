@@ -6,7 +6,34 @@ struct HUDView: View {
 
     private var selectedLayerIndex: Int { viewModel.displayedLayerIndex }
 
+    /// The Go60 gets its own drawing; other keyboards the key grid
+    private var isGo60: Bool {
+        guard let keymap = viewModel.keymap, keymap.layout.name.hasPrefix("Go60") else { return false }
+        return keymap.layers.allSatisfy { $0.bindings.count == Go60Geometry.keyCount }
+    }
+
     var body: some View {
+        if isGo60, let keymap = viewModel.keymap {
+            GeometryReader { geometry in
+                let scale = min(geometry.size.width / Go60Geometry.size.width, geometry.size.height / Go60Geometry.size.height)
+                Go60KeyboardView(
+                    keymap: keymap,
+                    layerIndex: selectedLayerIndex,
+                    pressedPositions: viewModel.pressedPositions,
+                    selectLayer: viewModel.selectLayer
+                )
+                .scaleEffect(scale)
+                .position(x: geometry.size.width / 2, y: geometry.size.height / 2)
+            }
+            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.white))
+            .opacity(appState.isHUDInactive ? 0.15 : appState.hudOpacity)
+            .overlay(WindowResizeEdges())
+        } else {
+            gridBody
+        }
+    }
+
+    private var gridBody: some View {
         VStack(spacing: 12) {
             // Discrete drag bar at the top, with a larger invisible grab area
             Capsule()
@@ -19,7 +46,7 @@ struct HUDView: View {
             if let keymap = viewModel.keymap {
                 // Minimalist and "airy" layer selector
                 HStack(spacing: 8) {
-                    ForEach(0..<keymap.layers.count, id: \.self) { index in
+                    ForEach(reachableLayers(from: keymap), id: \.self) { index in
                         Button(action: { 
                             withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
                                 viewModel.selectLayer(index)
@@ -33,15 +60,15 @@ struct HUDView: View {
                                     ZStack {
                                         if selectedLayerIndex == index {
                                             RoundedRectangle(cornerRadius: 6)
-                                                .fill(Color.accentColor)
-                                                .shadow(color: Color.accentColor.opacity(0.2), radius: 2, y: 1)
+                                                .fill(LayerColor.color(index))
+                                                .shadow(color: LayerColor.color(index).opacity(0.2), radius: 2, y: 1)
                                         } else {
                                             RoundedRectangle(cornerRadius: 6)
                                                 .fill(Color.primary.opacity(0.03))
                                         }
                                     }
                                 )
-                                .foregroundColor(selectedLayerIndex == index ? .white : .secondary)
+                                .foregroundColor(selectedLayerIndex == index ? .white : LayerColor.color(index))
                         }
                         .buttonStyle(.plain)
                     }
@@ -106,6 +133,13 @@ struct HUDView: View {
         .overlay(WindowResizeEdges())
     }
     
+    /// The base layer, the layers its keys lead to, and the one showing now
+    private func reachableLayers(from keymap: Keymap) -> [Int] {
+        let targets = keymap.layers.first?.bindings.compactMap(\.targetLayer) ?? []
+        guard !targets.isEmpty else { return Array(keymap.layers.indices) }
+        return Set([0, selectedLayerIndex] + targets).filter(keymap.layers.indices.contains).sorted()
+    }
+
     private func calculateScale(for layout: KeyboardLayout, in size: CGSize) -> CGFloat {
         let maxKeysInRow = CGFloat(layout.keysPerRow.max() ?? 10)
         let keyWidth: CGFloat = layout.keysPerRow.first.map { $0 > 10 ? 48 : 54 } ?? 54

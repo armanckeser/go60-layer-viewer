@@ -24,7 +24,7 @@ enum SplitKeyboardIcon {
             return true
         }
         image.isTemplate = true
-        image.accessibilityDescription = layer.map { "Layer \($0)" } ?? "ZMK Keymap Viewer"
+        image.accessibilityDescription = layer.map { "Layer \($0)" } ?? "Go60 Layer Viewer"
         cache[layer] = image
         return image
     }

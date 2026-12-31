@@ -1,0 +1,42 @@
+name: Build
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - firmware: go60
+            expression: config
+            zmk_release: v26.09
+            source: src
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: moergo-sc/zmk
+          ref: ${{ matrix.zmk_release }}
+          path: ${{ matrix.source }}
+      - uses: cachix/install-nix-action@v31
+        with:
+          # ZMK Studio's code generator starts with `#!/usr/bin/env python3`, which Nix's Linux sandbox doesn't have.
+          extra_nix_config: |
+            sandbox = false
+      - uses: cachix/cachix-action@v16
+        with:
+          name: moergo-glove80-zmk-dev
+          skipPush: true
+      - if: matrix.firmware == 'go60'
+        run: sed -i -f config/name-layers.sed config/go60.keymap
+      - run: nix-build ${{ matrix.expression }} -o combined
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.firmware }}.uf2
+          path: combined/${{ matrix.firmware }}.uf2
+          if-no-files-found: error
