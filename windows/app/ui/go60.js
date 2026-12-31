@@ -211,7 +211,29 @@ const Go60 = (() => {
     return `M${at(103, 226)}${line([[218, 226], [218, 187], [630, 187], [630, 470], [528, 577]])}Q${at(460, 500)} ${at(345, 482)}${line([[218, 482], [218, 461], [103, 461]])}Z`;
   }
 
-  /** options: { pressed: Set, onContext, onSelect, os } */
+  /** &to turns the other layers off, so it leaves nothing beneath */
+  const leads = (keymap, source, target) =>
+    keymap.layers[source].bindings.some((b) => b.targetLayer === target && !b.rawCode.startsWith('&to '));
+
+  /** The layers ZMK looks a key up on while `index` is shown, top first, ending with the base layer.
+   *  `activeLayers`: what the keyboard reports. Without it, the layers you hold to get to `index`. */
+  function layerStack(keymap, index, activeLayers = null) {
+    if (index === 0) return [0];
+    const below = [...Array(index).keys()].slice(1);
+    if (activeLayers !== null) return [index, ...below.reverse().filter((i) => i < 32 && (activeLayers >>> i) & 1), 0];
+    const stack = [index];
+    for (let top = index; top !== undefined && !leads(keymap, 0, top); ) {
+      const child = top;
+      top = below.find((i) => i < child && leads(keymap, i, child));
+      if (top !== undefined) stack.push(top);
+    }
+    return [...stack, 0];
+  }
+
+  /** The layer in `stack` that decides what a key does: the first where it isn't transparent */
+  const layerDeciding = (keymap, position, stack) => stack.find((i) => keymap.layers[i].bindings[position].rawCode !== '&trans') ?? 0;
+
+  /** options: { pressed: Set, activeLayers, onContext, onSelect, os } */
   function render(keymap, layerIndex, options) {
     const os = options.os;
     const base = keymap.layers[0].bindings;
@@ -221,9 +243,12 @@ const Go60 = (() => {
     const colorOf = (index) => LAYER_COLORS[(linked.includes(index) ? linked.indexOf(index) : LAYER_COLORS.length - 1) % LAYER_COLORS.length];
     const nameOf = (index) => shortName(keymap.layers[index].name);
     // The hidden layers TailorKey turns on while a home-row modifier is held
-    const finger = /^(?:Left|Right)(Pinky|Ringy|Middy|Index)$/.exec(layer.name);
+    const fingerOf = (index) => /^(?:Left|Right)(Pinky|Ringy|Middy|Index)$/.exec(keymap.layers[index].name);
+    const finger = fingerOf(layerIndex);
     const isGaming = layer.name === 'Gaming';
-    const isTyping = layerIndex === 0 || !!finger || ['Typing', 'Autoshift'].includes(layer.name);
+    const isTypingOn = (index) => index === 0 || !!fingerOf(index) || ['Typing', 'Autoshift'].includes(keymap.layers[index].name);
+    const isTyping = isTypingOn(layerIndex);
+    const stack = layerStack(keymap, layerIndex, options.activeLayers);
 
     const root = node('div', 'kb go60');
     root.insertAdjacentHTML('beforeend', `<svg class="g-body" viewBox="0 0 ${SIZE.width} ${SIZE.height}"><path d="${bodyPath(false)}"/><path d="${bodyPath(true)}"/></svg>`);
@@ -255,12 +280,16 @@ const Go60 = (() => {
     layer.bindings.forEach((own, position) => {
       const isPressed = pressed.has(position);
       const isEmpty = own.rawCode === '&none' || own.rawCode === '&trans';
-      const leadsHere = layerIndex !== 0 && base[position].targetLayer === layerIndex && (isEmpty || isPressed);
-      // A transparent key does what it does on the base layer. The held home-row
-      // key is empty on its own hidden layer, so it keeps its base legend too.
-      const showsBase = own.rawCode === '&trans' || (finger && own.rawCode === '&none');
-      const key = showsBase ? base[position] : own;
-      const label = legend(key, isTyping || showsBase, os);
+      // Two keys can lead to one layer: while it is live, only the held one is marked
+      const leadsHere = (isPressed || (isEmpty && options.activeLayers == null)) && stack.slice(1).some((i) => {
+        const leadsTo = keymap.layers[i].bindings[position].targetLayer;
+        return leadsTo !== 0 && leadsTo !== i && stack.includes(leadsTo);
+      });
+      // A transparent key does what it does on the next active layer below. The held
+      // home-row key is empty on its own hidden layer, so it keeps its base legend.
+      const source = finger && own.rawCode === '&none' ? 0 : layerDeciding(keymap, position, stack);
+      const key = keymap.layers[source].bindings[position];
+      const label = legend(key, isTypingOn(source), os);
       const target = key.targetLayer;
       const n = node(target !== null ? 'button' : 'div', `g-key g-${leadsHere ? 'held' : label.fill}${isPressed ? ' g-pressed' : ''}`);
       if (leadsHere) n.innerHTML = HELD_ICON;
@@ -275,7 +304,7 @@ const Go60 = (() => {
         n.append(face);
         if (label.symbol) n.append(node('span', 'g-symbol', label.symbol));
         if (target !== null) {
-          const isExit = target === layerIndex;
+          const isExit = target === source;
           n.append(node('span', label.main ? 'g-hold' : 'g-hold g-full', isExit ? 'Exit' : nameOf(target), { background: colorOf(target) }));
         }
       }
@@ -345,7 +374,7 @@ const Go60 = (() => {
     return root;
   }
 
-  return { SIZE, PLACES, isGo60, legend, outcome, render };
+  return { SIZE, PLACES, isGo60, legend, outcome, layerStack, layerDeciding, render };
 })();
 
 if (typeof module !== 'undefined') module.exports = Go60;

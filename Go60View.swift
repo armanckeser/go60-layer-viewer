@@ -214,6 +214,8 @@ extension KeyCombo {
 struct Go60KeyboardView: View {
     let keymap: Keymap
     let layerIndex: Int
+    /// Every active layer while the shown one is live
+    let activeLayers: UInt32?
     let pressedPositions: Set<Int>
     let selectLayer: (Int) -> Void
 
@@ -222,16 +224,24 @@ struct Go60KeyboardView: View {
 
     private var base: [KeyBinding] { keymap.layers[0].bindings }
     private var layer: KeymapLayer { keymap.layers[layerIndex] }
+    private var stack: [Int] { keymap.layerStack(showing: layerIndex, activeLayers: activeLayers) }
 
     /// The base layer, then every layer its keys lead to
     private var linkedLayers: [Int] { [0] + Set(base.compactMap(\.targetLayer)).sorted() }
 
     /// Set on the hidden layers that TailorKey turns on while a home-row modifier is held
-    private var heldModifier: String? {
-        ["Left", "Right"].first(where: layer.name.hasPrefix).flatMap { Self.fingerModifiers[String(layer.name.dropFirst($0.count))] }
+    private var heldModifier: String? { Self.heldModifier(on: layer) }
+
+    private static func heldModifier(on layer: KeymapLayer) -> String? {
+        ["Left", "Right"].first(where: layer.name.hasPrefix).flatMap { fingerModifiers[String(layer.name.dropFirst($0.count))] }
     }
 
-    private var isTyping: Bool { layerIndex == 0 || heldModifier != nil || ["Typing", "Autoshift"].contains(layer.name) }
+    private var isTyping: Bool { isTyping(layerIndex) }
+
+    private func isTyping(_ index: Int) -> Bool {
+        let layer = keymap.layers[index]
+        return index == 0 || Self.heldModifier(on: layer) != nil || ["Typing", "Autoshift"].contains(layer.name)
+    }
 
     private func color(of layer: Int) -> Color {
         linkedLayers.firstIndex(of: layer).map { Self.layerColors[$0 % Self.layerColors.count] } ?? Self.layerColors.last!
@@ -299,12 +309,17 @@ struct Go60KeyboardView: View {
         let own = layer.bindings[position]
         let isPressed = pressedPositions.contains(position)
         let isEmpty = own.rawCode == "&none" || own.rawCode == "&trans"
-        let leadsHere = layerIndex != 0 && base[position].targetLayer == layerIndex && (isEmpty || isPressed)
-        // A transparent key does what it does on the base layer. The held home-row
-        // key is empty on its own hidden layer, so it keeps its base legend too.
-        let showsBase = own.rawCode == "&trans" || (heldModifier != nil && own.rawCode == "&none")
-        let key = showsBase ? base[position] : own
-        let legend = Go60Legend(key, isTyping: isTyping || showsBase)
+        let stack = self.stack
+        // Two keys can lead to one layer: while it is live, only the held one is marked
+        let leadsHere = (isPressed || isEmpty && activeLayers == nil) && stack.dropFirst().contains { source in
+            guard let target = keymap.layers[source].bindings[position].targetLayer else { return false }
+            return target != 0 && target != source && stack.contains(target)
+        }
+        // A transparent key does what it does on the next active layer below. The held
+        // home-row key is empty on its own hidden layer, so it keeps its base legend.
+        let source = heldModifier != nil && own.rawCode == "&none" ? 0 : keymap.layerDeciding(position, in: stack)
+        let key = keymap.layers[source].bindings[position]
+        let legend = Go60Legend(key, isTyping: isTyping(source))
 
         ZStack {
             RoundedRectangle(cornerRadius: 4)

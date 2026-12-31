@@ -43,3 +43,26 @@ test('other keyboards are not drawn as a Go60', () => {
   assert.equal(Go60.isGo60({ layout: { name: 'Corne' }, layers: [{ bindings: Array(60) }] }), false);
   assert.equal(Go60.isGo60({ layout: { name: 'Go60' }, layers: [{ bindings: Array(42) }] }), false);
 });
+
+// In TailorKey, F on MouseFast moves the pointer: it must not be labelled F
+test('a transparent key does what the next active layer below says', () => {
+  const layers = [
+    [key('&kp F'), key('&lt 1 RET', '', { targetLayer: 1 }), key('&kp J'), key('&kp G')],
+    [key('&mmv MOVE_RIGHT'), key('&none'), key('&mo 2', '', { targetLayer: 2 }), key('&trans')],
+    [key('&trans'), key('&trans'), key('&trans'), key('&trans')],
+    [key('&kp X'), key('&to 4', '', { targetLayer: 4 }), key('&none'), key('&none')],
+    [key('&trans'), key('&trans'), key('&trans'), key('&trans')],
+  ];
+  const keymap = { layers: layers.map((bindings) => ({ bindings })) };
+  const code = (position, stack) => layers[Go60.layerDeciding(keymap, position, stack)][position].rawCode;
+
+  const live = Go60.layerStack(keymap, 2, 0b00111);
+  assert.deepEqual(live, [2, 1, 0]);
+  assert.deepEqual([0, 1, 3].map((p) => code(p, live)), ['&mmv MOVE_RIGHT', '&none', '&kp G']);
+  assert.deepEqual(Go60.layerStack(keymap, 4, 0b10001), [4, 0], 'inactive layers are skipped');
+
+  // Clicked, not live: the layers you hold to get there
+  assert.deepEqual(Go60.layerStack(keymap, 2), [2, 1, 0]);
+  assert.deepEqual(Go60.layerStack(keymap, 4), [4, 0], '&to turns the layer below off');
+  assert.deepEqual(Go60.layerStack(keymap, 0), [0]);
+});

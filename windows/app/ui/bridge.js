@@ -36,6 +36,7 @@ const Bridge = (() => {
     const live = state.live;
     live.device = 'Simulated keyboard';
     live.selection.liveIndex = 0;
+    live.selection.liveLayers = 1;
     let tick = 0;
     let held = null;
     setInterval(() => {
@@ -44,6 +45,7 @@ const Bridge = (() => {
       if (tick % 18 === 0) {
         const layer = Math.floor(tick / 18) % layers;
         live.selection.liveIndex = layer;
+        live.selection.liveLayers = (1 | (1 << layer)) >>> 0;
         if (live.settings.followLiveLayer) live.selection.displayedIndex = layer;
         live.liveLayerName = state.keymap.keymap.layers[layer].name;
       }

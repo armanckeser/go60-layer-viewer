@@ -73,7 +73,12 @@ struct LayerSelection: Equatable {
     private(set) var displayedIndex: Int = 0
     /// The keyboard's highest active layer, nil while no keyboard reports one.
     /// Can exceed the parsed layer count when the keymap file is out of date.
-    private(set) var liveIndex: Int?
+    var liveIndex: Int? { liveLayers.map { ActiveLayerResolver.highestLayer(activeLayers: $0, defaultLayers: 0) } }
+    /// Every active layer (bit N = layer N), nil while no keyboard reports them
+    private(set) var liveLayers: UInt32?
+
+    /// The active layers when the shown layer is the live one, nil when it was picked by hand
+    var displayedLiveLayers: UInt32? { displayedIndex == liveIndex ? liveLayers : nil }
 
     mutating func selectManually(_ index: Int) {
         displayedIndex = index
@@ -81,15 +86,15 @@ struct LayerSelection: Equatable {
 
     /// A manual selection stays until the keyboard reports the next change.
     /// Layers the keymap file does not know are tracked but not displayed.
-    mutating func applyLive(_ index: Int, layerCount: Int, follow: Bool) {
-        liveIndex = index
-        if follow, index < layerCount {
+    mutating func applyLive(layers: UInt32, layerCount: Int, follow: Bool) {
+        liveLayers = layers
+        if follow, let index = liveIndex, index < layerCount {
             displayedIndex = index
         }
     }
 
     mutating func clearLive() {
-        liveIndex = nil
+        liveLayers = nil
     }
 
     /// For a newly loaded keymap: start on the live layer if it exists.
@@ -106,5 +111,31 @@ struct LayerSelection: Equatable {
         if displayedIndex >= layerCount {
             displayedIndex = max(layerCount - 1, 0)
         }
+    }
+}
+
+extension Keymap {
+    /// The layers ZMK looks a key up on while `index` is shown, top first, ending with the base layer.
+    /// `activeLayers`: what the keyboard reports. Without it, the layers you hold to get to `index`.
+    func layerStack(showing index: Int, activeLayers: UInt32?) -> [Int] {
+        guard index > 0 else { return [0] }
+        if let activeLayers {
+            return [index] + (1..<index).reversed().filter { $0 < UInt32.bitWidth && activeLayers >> $0 & 1 == 1 } + [0]
+        }
+        var stack = [index]
+        while let top = stack.last, !leads(from: 0, to: top), let below = (1..<top).first(where: { leads(from: $0, to: top) }) {
+            stack.append(below)
+        }
+        return stack + [0]
+    }
+
+    /// The layer in `stack` that decides what a key does: the first where it isn't transparent
+    func layerDeciding(_ position: Int, in stack: [Int]) -> Int {
+        stack.first { layers[$0].bindings[position].rawCode != "&trans" } ?? 0
+    }
+
+    /// &to turns the other layers off, so it leaves nothing beneath
+    private func leads(from source: Int, to target: Int) -> Bool {
+        layers[source].bindings.contains { $0.targetLayer == target && !$0.rawCode.hasPrefix("&to ") }
     }
 }

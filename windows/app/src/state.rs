@@ -178,10 +178,10 @@ impl Inner {
         self.selection.select_manually(index);
     }
 
-    pub fn apply_live_layer(&mut self, index: usize) {
+    pub fn apply_live_layers(&mut self, layers: u32) {
         let count = self.layer_count();
         self.selection
-            .apply_live(index, count, self.settings.follow_live_layer);
+            .apply_live(layers, count, self.settings.follow_live_layer);
     }
 
     pub fn clear_live_layer(&mut self) {
@@ -192,7 +192,7 @@ impl Inner {
 
     /// Settings changed: following the live layer starts right away
     pub fn sync_to_live_layer(&mut self) {
-        if let Some(live) = self.selection.live_index {
+        if let Some(live) = self.selection.live_layers {
             let count = self.layer_count();
             self.selection.apply_live(live, count, true);
         }
@@ -368,15 +368,19 @@ mod tests {
     fn live_layer_is_followed_and_cleared() {
         let (mut s, path) = state("live");
         s.open_path(&path);
-        s.apply_live_layer(1);
+        s.apply_live_layers(1 << 1);
         assert_eq!(s.selection.displayed_index, 1);
         assert_eq!(s.live_layer_name().as_deref(), Some("Nav"));
-        s.apply_live_layer(5);
+        s.apply_live_layers(1 << 5);
         assert_eq!(s.live_layer_name().as_deref(), Some("Layer 5"));
         assert_eq!(s.selection.displayed_index, 1, "unknown layer is not shown");
+        // The page needs the layers beneath too, for transparent keys
+        s.apply_live_layers(0b11);
+        assert_eq!(s.selection.live_index, Some(1));
+        assert_eq!(s.selection.live_layers, Some(0b11));
 
         s.settings.follow_live_layer = false;
-        s.apply_live_layer(0);
+        s.apply_live_layers(1 << 0);
         assert_eq!(s.selection.displayed_index, 1, "not following");
         s.sync_to_live_layer();
         assert_eq!(
@@ -400,7 +404,7 @@ mod tests {
     fn layer_keys_do_not_count_for_wpm() {
         let (mut s, path) = state("wpm");
         s.open_path(&path);
-        s.apply_live_layer(0);
+        s.apply_live_layers(1 << 0);
         assert!(s.set_key(0, true), "&kp Q types");
         assert!(!s.set_key(2, true), "&mo 1 does not");
     }
@@ -453,7 +457,7 @@ mod tests {
         assert!(s.open_path(json.to_str().unwrap()));
         assert!(s.is_qmk());
         assert_eq!(s.layer_count(), 2);
-        s.apply_live_layer(0);
+        s.apply_live_layers(1 << 0);
         assert!(s.set_matrix_key(1, 1, true), "KC_B types");
         assert_eq!(s.pressed.iter().copied().collect::<Vec<_>>(), vec![2]);
         assert!(!s.set_matrix_key(1, 0, true), "MO(1) does not");

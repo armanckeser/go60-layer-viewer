@@ -3,7 +3,7 @@ import AppKit
 import Carbon
 import UniformTypeIdentifiers
 
-let appVersion = "2.0.0"
+let appVersion = "2.0.1"
 let githubRepo = "armanckeser/go60-layer-viewer"
 
 @main
@@ -199,7 +199,7 @@ class AppState: ObservableObject {
             if connected {
                 // The firmware only reports changes, so assume the base layer
                 // until the first one arrives
-                self.handleLiveLayer(0)
+                self.handleLiveLayers(1)
                 // Give a freshly connected keyboard a moment before the first request
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
                     self?.refreshKeyboardKeymap()
@@ -216,8 +216,7 @@ class AppState: ObservableObject {
             guard let self = self else { return }
             switch packet {
             case let .layerState(defaultLayers, activeLayers):
-                let layer = ActiveLayerResolver.highestLayer(activeLayers: activeLayers, defaultLayers: defaultLayers)
-                self.handleLiveLayer(layer)
+                self.handleLiveLayers(activeLayers | defaultLayers | 1)
             case let .studioChunk(payload):
                 MainActor.assumeIsolated { self.studioClient?.receive(payload) }
             case let .keyEvent(position, pressed):
@@ -417,9 +416,9 @@ class AppState: ObservableObject {
         }
     }
 
-    private func handleLiveLayer(_ index: Int) {
-        print("[LiveLayer] Active layer: \(index)")
-        keymapViewModel.applyLiveLayer(index, follow: followLiveLayer && !holdsShownLayer)
+    private func handleLiveLayers(_ layers: UInt32) {
+        print("[LiveLayer] Active layers: \(String(layers, radix: 2))")
+        keymapViewModel.applyLiveLayers(layers, follow: followLiveLayer && !holdsShownLayer)
         wakeHUD()
     }
 
@@ -431,8 +430,8 @@ class AppState: ObservableObject {
     }
 
     private func syncToLiveLayer() {
-        guard let live = keymapViewModel.layerSelection.liveIndex else { return }
-        keymapViewModel.applyLiveLayer(live, follow: true)
+        guard let live = keymapViewModel.layerSelection.liveLayers else { return }
+        keymapViewModel.applyLiveLayers(live, follow: true)
     }
 
     func updateShortcut(keyCode: Int, modifiers: Int) {

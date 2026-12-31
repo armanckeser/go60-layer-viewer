@@ -175,8 +175,8 @@ class KeymapViewModel: ObservableObject {
         layerSelection.selectManually(index)
     }
 
-    func applyLiveLayer(_ index: Int, follow: Bool) {
-        layerSelection.applyLive(index, layerCount: keymap?.layers.count ?? 0, follow: follow)
+    func applyLiveLayers(_ layers: UInt32, follow: Bool) {
+        layerSelection.applyLive(layers: layers, layerCount: keymap?.layers.count ?? 0, follow: follow)
     }
 
     func clearLiveLayer() {

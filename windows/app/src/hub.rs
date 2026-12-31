@@ -5,7 +5,7 @@
 use std::sync::MutexGuard;
 use std::time::Duration;
 
-use keymap_core::{highest_layer, LayerPacket};
+use keymap_core::LayerPacket;
 use tauri::{AppHandle, Emitter};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
@@ -125,7 +125,7 @@ impl Hub {
             s.device = Some(name);
             // The firmware only reports changes, so assume the base layer
             // until the first one arrives
-            s.apply_live_layer(0);
+            s.apply_live_layers(1);
         }
         self.emit_live();
     }
@@ -145,8 +145,8 @@ impl Hub {
                 default_layers,
                 active_layers,
             } => {
-                let layer = highest_layer(active_layers, default_layers);
-                self.lock().apply_live_layer(layer);
+                self.lock()
+                    .apply_live_layers(active_layers | default_layers | 1);
                 self.emit_live();
             }
             LayerPacket::KeyEvent { position, pressed } => {

@@ -118,6 +118,8 @@ pub struct LayerSelection {
     /// The keyboard's highest active layer, None while no keyboard reports
     /// one. Can exceed the parsed layer count when the keymap file is old.
     pub live_index: Option<usize>,
+    /// Every active layer (bit N = layer N), None while no keyboard reports them
+    pub live_layers: Option<u32>,
 }
 
 impl LayerSelection {
@@ -127,8 +129,10 @@ impl LayerSelection {
 
     /// A manual selection stays until the keyboard reports the next change.
     /// Layers the keymap file does not know are tracked but not displayed.
-    pub fn apply_live(&mut self, index: usize, layer_count: usize, follow: bool) {
+    pub fn apply_live(&mut self, layers: u32, layer_count: usize, follow: bool) {
+        let index = highest_layer(layers, 0);
         self.live_index = Some(index);
+        self.live_layers = Some(layers);
         if follow && index < layer_count {
             self.displayed_index = index;
         }
@@ -136,6 +140,7 @@ impl LayerSelection {
 
     pub fn clear_live(&mut self) {
         self.live_index = None;
+        self.live_layers = None;
     }
 
     /// For a newly loaded keymap: start on the live layer if it exists
@@ -297,7 +302,7 @@ mod tests {
     #[test]
     fn live_layer_is_displayed_when_following() {
         let mut s = LayerSelection::default();
-        s.apply_live(2, 5, true);
+        s.apply_live(1 << 2, 5, true);
         assert_eq!(s.displayed_index, 2);
         assert_eq!(s.live_index, Some(2));
     }
@@ -306,7 +311,7 @@ mod tests {
     fn live_layer_is_not_displayed_when_not_following() {
         let mut s = LayerSelection::default();
         s.select_manually(1);
-        s.apply_live(3, 5, false);
+        s.apply_live(1 << 3, 5, false);
         assert_eq!(s.displayed_index, 1);
         assert_eq!(s.live_index, Some(3));
     }
@@ -314,18 +319,18 @@ mod tests {
     #[test]
     fn manual_selection_holds_until_next_live_change() {
         let mut s = LayerSelection::default();
-        s.apply_live(2, 5, true);
+        s.apply_live(1 << 2, 5, true);
         s.select_manually(4);
         assert_eq!(s.displayed_index, 4);
-        s.apply_live(0, 5, true);
+        s.apply_live(1 << 0, 5, true);
         assert_eq!(s.displayed_index, 0);
     }
 
     #[test]
     fn unknown_live_layer_keeps_displayed_layer() {
         let mut s = LayerSelection::default();
-        s.apply_live(1, 3, true);
-        s.apply_live(6, 3, true);
+        s.apply_live(1 << 1, 3, true);
+        s.apply_live(1 << 6, 3, true);
         assert_eq!(s.displayed_index, 1);
         assert_eq!(s.live_index, Some(6));
     }
@@ -333,7 +338,7 @@ mod tests {
     #[test]
     fn clear_live_keeps_displayed_layer() {
         let mut s = LayerSelection::default();
-        s.apply_live(2, 5, true);
+        s.apply_live(1 << 2, 5, true);
         s.clear_live();
         assert_eq!(s.live_index, None);
         assert_eq!(s.displayed_index, 2);
@@ -342,7 +347,7 @@ mod tests {
     #[test]
     fn reset_starts_on_live_layer_or_base() {
         let mut s = LayerSelection::default();
-        s.apply_live(3, 0, true);
+        s.apply_live(1 << 3, 0, true);
         s.reset(5);
         assert_eq!(s.displayed_index, 3);
 
@@ -350,7 +355,7 @@ mod tests {
         s.select_manually(4);
         s.reset(5);
         assert_eq!(s.displayed_index, 0);
-        s.apply_live(7, 5, true);
+        s.apply_live(1 << 7, 5, true);
         s.reset(5);
         assert_eq!(s.displayed_index, 0);
     }

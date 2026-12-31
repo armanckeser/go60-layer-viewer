@@ -150,8 +150,11 @@ const KeyboardView = (() => {
   /** The keyboard for one layer: the Go60 has its own drawing, others get the grid */
   function draw(keymap, index, options = {}) {
     if (!Go60.isGo60(keymap)) return render(keymap.layers[index], keymap.layout, options);
+    // The layers beneath are only known while the shown layer is the live one
+    const { liveIndex, liveLayers } = Store.live.selection;
+    const activeLayers = liveIndex === index ? liveLayers : null;
     const onSelect = (layer) => Bridge.invoke('select_layer', { index: layer });
-    return Go60.render(keymap, index, { ...options, onSelect, os: IS_MAC ? 'mac' : 'windows' });
+    return Go60.render(keymap, index, { ...options, activeLayers, onSelect, os: IS_MAC ? 'mac' : 'windows' });
   }
 
   /** Scales the drawing to its box */

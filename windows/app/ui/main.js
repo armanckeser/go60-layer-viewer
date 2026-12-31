@@ -185,7 +185,7 @@ function renderBody() {
     });
   }
 
-  if (changed('board', [Store.keymapVersion, selected, live.pressed])) {
+  if (changed('board', [Store.keymapVersion, selected, live.selection.liveLayers, live.pressed])) {
     const board = $('board');
     board.innerHTML = '';
     const layer = keymap.layers[selected];

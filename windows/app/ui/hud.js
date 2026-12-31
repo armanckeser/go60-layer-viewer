@@ -166,7 +166,7 @@ function renderAll() {
       });
     }
 
-    const boardKey = `${tabsKey}:${live.pressed.join(',')}`;
+    const boardKey = `${tabsKey}:${live.selection.liveLayers}:${live.pressed.join(',')}`;
     if (board.dataset.drawn !== boardKey) {
       board.dataset.drawn = boardKey;
       board.innerHTML = '';

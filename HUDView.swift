@@ -19,6 +19,7 @@ struct HUDView: View {
                 Go60KeyboardView(
                     keymap: keymap,
                     layerIndex: selectedLayerIndex,
+                    activeLayers: viewModel.layerSelection.displayedLiveLayers,
                     pressedPositions: viewModel.pressedPositions,
                     selectLayer: viewModel.selectLayer
                 )

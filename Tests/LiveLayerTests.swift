@@ -147,7 +147,7 @@ class LiveLayerTests: XCTestCase {
 
     func testLiveLayerIsDisplayedWhenFollowing() {
         var selection = LayerSelection()
-        selection.applyLive(2, layerCount: 5, follow: true)
+        selection.applyLive(layers: 1 << 2, layerCount: 5, follow: true)
 
         XCTAssertEqual(selection.displayedIndex, 2)
         XCTAssertEqual(selection.liveIndex, 2)
@@ -156,7 +156,7 @@ class LiveLayerTests: XCTestCase {
     func testLiveLayerIsNotDisplayedWhenNotFollowing() {
         var selection = LayerSelection()
         selection.selectManually(1)
-        selection.applyLive(3, layerCount: 5, follow: false)
+        selection.applyLive(layers: 1 << 3, layerCount: 5, follow: false)
 
         XCTAssertEqual(selection.displayedIndex, 1)
         XCTAssertEqual(selection.liveIndex, 3)
@@ -164,18 +164,18 @@ class LiveLayerTests: XCTestCase {
 
     func testManualSelectionHoldsUntilNextLiveChange() {
         var selection = LayerSelection()
-        selection.applyLive(2, layerCount: 5, follow: true)
+        selection.applyLive(layers: 1 << 2, layerCount: 5, follow: true)
         selection.selectManually(4)
         XCTAssertEqual(selection.displayedIndex, 4)
 
-        selection.applyLive(0, layerCount: 5, follow: true)
+        selection.applyLive(layers: 1 << 0, layerCount: 5, follow: true)
         XCTAssertEqual(selection.displayedIndex, 0)
     }
 
     func testUnknownLiveLayerKeepsDisplayedLayer() {
         var selection = LayerSelection()
-        selection.applyLive(1, layerCount: 3, follow: true)
-        selection.applyLive(6, layerCount: 3, follow: true)
+        selection.applyLive(layers: 1 << 1, layerCount: 3, follow: true)
+        selection.applyLive(layers: 1 << 6, layerCount: 3, follow: true)
 
         XCTAssertEqual(selection.displayedIndex, 1)
         XCTAssertEqual(selection.liveIndex, 6)
@@ -183,7 +183,7 @@ class LiveLayerTests: XCTestCase {
 
     func testClearLiveKeepsDisplayedLayer() {
         var selection = LayerSelection()
-        selection.applyLive(2, layerCount: 5, follow: true)
+        selection.applyLive(layers: 1 << 2, layerCount: 5, follow: true)
         selection.clearLive()
 
         XCTAssertNil(selection.liveIndex)
@@ -192,7 +192,7 @@ class LiveLayerTests: XCTestCase {
 
     func testResetStartsOnLiveLayer() {
         var selection = LayerSelection()
-        selection.applyLive(3, layerCount: 0, follow: true)
+        selection.applyLive(layers: 1 << 3, layerCount: 0, follow: true)
         selection.reset(layerCount: 5)
 
         XCTAssertEqual(selection.displayedIndex, 3)
@@ -204,7 +204,7 @@ class LiveLayerTests: XCTestCase {
         selection.reset(layerCount: 5)
         XCTAssertEqual(selection.displayedIndex, 0)
 
-        selection.applyLive(7, layerCount: 5, follow: true)
+        selection.applyLive(layers: 1 << 7, layerCount: 5, follow: true)
         selection.reset(layerCount: 5)
         XCTAssertEqual(selection.displayedIndex, 0)
     }
