@@ -89,9 +89,7 @@ pub fn create_hud(
             let _ = window.set_size(PhysicalSize::new(g.width, g.height));
             let _ = window.set_position(PhysicalPosition::new(g.x, g.y));
         }
-        None => {
-            let _ = window.center();
-        }
+        None => place_at_bottom(&window),
     }
 
     #[cfg(target_os = "macos")]
@@ -126,6 +124,23 @@ pub fn create_hud(
         }
     });
     Ok(window)
+}
+
+/// Bottom middle of the screen, where it covers the least of what you work on
+fn place_at_bottom(window: &WebviewWindow) {
+    const MARGIN: i32 = 24;
+    let _ = window.center();
+    let (Ok(Some(monitor)), Ok(position), Ok(size)) = (
+        window.primary_monitor(),
+        window.outer_position(),
+        window.outer_size(),
+    ) else {
+        return;
+    };
+    let area = monitor.work_area();
+    let bottom = area.position.y + area.size.height as i32;
+    let y = (bottom - size.height as i32 - MARGIN).max(area.position.y);
+    let _ = window.set_position(PhysicalPosition::new(position.x, y));
 }
 
 #[cfg(target_os = "macos")]

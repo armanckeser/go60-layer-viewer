@@ -256,7 +256,7 @@ fn main() {
             windows::spawn_hud_hover_watch(app.handle());
             if hud_enabled {
                 hub.lock().settings.hud_enabled = true;
-                windows::set_hud_visible(app.handle(), true);
+                hub.show_hud_if_ready();
             }
             tray::create(&hub)?;
 

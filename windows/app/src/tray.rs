@@ -66,7 +66,16 @@ pub fn create(hub: &Hub) -> tauri::Result<()> {
 }
 
 /// `layer`: the live layer, None without keyboard (or when hidden in settings)
+///
+/// Everything happens on the main thread: tray calls wait for it, so another
+/// thread holding `SHOWN` during one would freeze a click that wants it too.
 pub fn update(app: &AppHandle, layer: Option<usize>, layer_name: Option<&str>) {
+    let handle = app.clone();
+    let layer_name = layer_name.map(str::to_string);
+    let _ = app.run_on_main_thread(move || draw(&handle, layer, layer_name.as_deref()));
+}
+
+fn draw(app: &AppHandle, layer: Option<usize>, layer_name: Option<&str>) {
     let Some(tray) = app.tray_by_id(TRAY_ID) else {
         return;
     };

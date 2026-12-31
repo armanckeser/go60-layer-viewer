@@ -62,6 +62,7 @@ impl Hub {
     pub fn open_path(&self, path: &str) -> bool {
         crate::sys_layout::load_system_layout();
         let ok = self.lock().open_path(path);
+        self.show_hud_if_ready();
         self.emit_all();
         ok
     }
@@ -74,6 +75,18 @@ impl Hub {
     }
 
     // MARK: - HUD
+
+    /// Without a keymap the HUD is empty, and would cover the window where
+    /// you choose one
+    pub fn show_hud_if_ready(&self) {
+        let ready = {
+            let s = self.lock();
+            s.settings.hud_enabled && s.keymap.is_some()
+        };
+        if ready {
+            windows::set_hud_visible(&self.app, true);
+        }
+    }
 
     pub fn toggle_hud(&self) {
         let visible = {
